@@ -2,20 +2,14 @@ name: Native packages
 on:
   workflow_dispatch:
   push:
-    tags: ['v*']
+    tags: ['v*', 'windows-v*']
 jobs:
   native:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: windows-latest
-            platform: windows-x64
-          - os: macos-15
-            platform: macos-arm64
-          - os: ubuntu-24.04
-            platform: linux-x64
-    runs-on: ${{ matrix.os }}
+        platform: ${{ fromJSON(startsWith(github.ref_name, 'windows-v') && '["windows-x64"]' || '["windows-x64","macos-arm64","linux-x64"]') }}
+    runs-on: ${{ fromJSON('{"windows-x64":"windows-latest","macos-arm64":"macos-15","linux-x64":"ubuntu-24.04"}')[matrix.platform] }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,10 +22,14 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev webkit2gtk-driver xvfb xclip xdotool python3-gi
       - run: npm ci --prefix qa
-      - run: cargo test -p litegrep-core -p litegrep-cli --locked
+      - run: cargo test --release -p litegrep-core -p litegrep-cli --locked
         env:
           PYTHON: python
       - run: python qa/package.py --run rc1
+      - name: Smoke test Windows installer and CLI
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./qa/release/windows-smoke.ps1
       - name: Install Linux UI test browser
         if: runner.os == 'Linux'
         run: node qa/node_modules/playwright/cli.js install --with-deps chromium

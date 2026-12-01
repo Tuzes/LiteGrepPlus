@@ -39,7 +39,7 @@ fn exclusive(lock: &File, cancel: &AtomicBool) -> Result<()> {
         check_cancel(cancel)?;
         match lock.try_lock_exclusive() {
             Ok(()) => return Ok(()),
-            Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
+            Err(err) if err.raw_os_error() == fs2::lock_contended_error().raw_os_error() => {
                 std::thread::sleep(Duration::from_millis(15))
             }
             Err(err) => return Err(err.into()),
