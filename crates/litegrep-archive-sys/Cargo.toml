@@ -1,0 +1,10 @@
+[package]
+name = "litegrep-archive-sys"
+version.workspace = true
+edition.workspace = true
+
+[build-dependencies]
+cmake = "0.1"
+tar = "0.4"
+flate2 = "1"
+sha2 = "0.10"

@@ -1,0 +1,16 @@
+{
+  "rar4.rar": {
+    "source": "https://raw.githubusercontent.com/libarchive/libarchive/v3.7.7/libarchive/test/test_read_format_rar.rar.uu",
+    "sha256": "d421b86f6290aefad61b2a36737253b2b30fe27c156bd95abfc230f24fe0307e",
+    "expectedMembers": {
+      "test.txt": "test text document\r\n"
+    }
+  },
+  "rar5.rar": {
+    "source": "https://raw.githubusercontent.com/libarchive/libarchive/v3.7.7/libarchive/test/test_read_format_rar5_stored.rar.uu",
+    "sha256": "35d75e315d164d2e329afc28f7d844f013271b4fcffd4ddd78efcdd114a383a7",
+    "expectedMembers": {
+      "helloworld.txt": "hello libarchive test suite!\n"
+    }
+  }
+}

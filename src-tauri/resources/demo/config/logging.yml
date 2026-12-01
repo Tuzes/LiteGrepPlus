@@ -1,0 +1,21 @@
+# LiteGrep+ demo configuration
+version: 1
+# configuration
+handlers:
+  console:
+    enabled: true
+  file:
+    enabled: true
+    path: logs/app.log
+# configuration
+# Application logging settings
+level: WARN
+format: json
+include_timestamp: true
+# configuration
+# Rotation settings
+max_file_mb: 32
+retain_files: 7
+fallback_level: ERROR
+# configuration
+# End of configuration

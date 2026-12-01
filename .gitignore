@@ -1,0 +1,31 @@
+# Rust, Tauri and local distribution output
+target/
+/dist/
+/src-tauri/gen/
+
+# JavaScript and Python dependencies and caches
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Generated QA runs, test reports and local build tool state
+/artifacts/
+playwright-report/
+test-results/
+coverage/
+.mypy_cache/
+*.tsbuildinfo
+npm-debug.log*
+
+# Local configuration and editor files
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp

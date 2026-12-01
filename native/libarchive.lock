@@ -1,0 +1,3 @@
+version = "3.8.2"
+url = "https://codeload.github.com/libarchive/libarchive/tar.gz/refs/tags/v3.8.2"
+sha256 = "97548897f06ed7f5cd847fc62a67420809dbbd9b45ec13a25d3290fafba046c8"

@@ -1,0 +1,10 @@
+{
+  "demo": {
+    "groups": 3,
+    "lines": 10,
+    "occurrences": {"ERROR": 5, "WARN": 4, "timeout": 3},
+    "lineNumbers": {"logs/app.log": [118,127,143,156,172], "logs/worker.log": [31,48,52], "config/logging.yml": [12,19]}
+  },
+  "million": 1000000,
+  "million-plus": 1000001
+}

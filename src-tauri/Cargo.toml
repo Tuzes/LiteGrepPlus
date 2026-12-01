@@ -1,0 +1,20 @@
+[package]
+name = "litegrep-desktop"
+version.workspace = true
+edition.workspace = true
+build = "build.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+litegrep-core = { path = "../crates/litegrep-core", default-features = false }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+
+[features]
+default = ["office-search"]
+office-search = ["litegrep-core/office-search"]
+custom-protocol = ["tauri/custom-protocol"]

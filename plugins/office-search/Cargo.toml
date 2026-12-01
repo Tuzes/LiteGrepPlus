@@ -1,0 +1,12 @@
+[package]
+name = "litegrep-office-search"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+litegrep-plugin-api = { path = "../../crates/litegrep-plugin-api" }
+anyhow = "1"
+tempfile = "3"
+url = "2"
+roxmltree = "0.20"
+zip = { path = "../../native/vendor/zip-4.6.1", default-features = false, features = ["deflate"] }

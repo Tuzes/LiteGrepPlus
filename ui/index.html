@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>LiteGrep+ · 本地文本搜索</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-brand" viewBox="0 0 24 24"><path d="M5 7h7M5 11h4M5 15h3"/><circle cx="14" cy="12.5" r="4.5"/><path d="m17.4 16 3.1 3.1"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7a2 2 0 0 1 2-2H9l2 2h7.5a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3.5 7a2 2 0 0 1 2-2H9l2 2h7.5a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM12 10v6m-3-3h6"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6zM14 3.5V8h4M9 12h6m-6 4h6"/></symbol>
+    <symbol id="i-tree" viewBox="0 0 24 24"><path d="M5 4v13a2 2 0 0 0 2 2h6M5 8h8M5 13h8m3-5h3m-3 5h3m-3 6h3"/></symbol>
+    <symbol id="i-results" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8m-8 3h8m-8 3h5"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h3m4 0h9M4 12h9m4 0h3M4 17h4m4 0h8"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+
+  <main class="page" id="search-page" aria-label="搜索工作台">
+    <div class="workspace">
+      <aside class="panel sidebar" aria-label="搜索配置">
+        <section class="scope" aria-labelledby="scope-heading">
+          <h2 class="brand" id="scope-heading"><span class="brand-icon"><svg class="icon" aria-hidden="true"><use href="#i-brand"/></svg></span><span>LiteGrep<span class="brand-plus">+</span></span></h2>
+          <div class="path-field" id="path-drop">
+            <div class="path-value">
+              <input type="text" id="search-path" aria-label="搜索路径" placeholder="输入文件/目录搜索路径或者拖拽文件进入" spellcheck="false">
+              <span class="path-hint" aria-hidden="true">输入文件/目录搜索路径或者拖拽文件进入</span>
+            </div>
+            <details class="path-picker" id="path-picker">
+              <summary aria-label="选择文件或目录" title="选择文件或目录"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg></summary>
+              <div class="picker-menu">
+                <button type="button" data-pick="folder">选择目录…</button>
+                <button type="button" data-pick="file">选择文件…</button>
+              </div>
+            </details>
+            <input id="pick-folder" type="file" webkitdirectory hidden>
+            <input id="pick-file" type="file" multiple hidden>
+          </div>
+        </section>
+
+        <section class="keywords" aria-labelledby="keyword-heading">
+          <div class="keywords-head">
+            <h2 class="section-title" id="keyword-heading"><svg class="icon" aria-hidden="true"><use href="#i-tree"/></svg>关键词</h2>
+            <span class="selection-count" id="selection-count" aria-live="polite"></span>
+          </div>
+          <div class="keyword-tree" id="keyword-tree"></div>
+          <div class="drop-root" id="drop-root" hidden>拖到这里移至顶层</div>
+        </section>
+
+        <div class="sidebar-actions">
+          <div class="add-actions">
+            <button class="button" type="button" data-add="term"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>新增关键词</button>
+            <button class="button" type="button" data-add="group"><svg class="icon" aria-hidden="true"><use href="#i-folder-plus"/></svg>新增分组</button>
+          </div>
+          <div class="search-options">
+            <label class="option"><input id="regex" type="checkbox"><span>正则表达式</span><code aria-hidden="true">.*</code></label>
+            <span class="search-status" id="status" role="status"></span>
+          </div>
+          <div class="run-actions">
+            <button class="button" id="open-settings" type="button" aria-label="设置" aria-haspopup="dialog" title="设置"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></button>
+            <button class="button primary" type="button" id="run-demo"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>搜索</span></button>
+          </div>
+        </div>
+      </aside>
+
+      <section class="panel results" id="results-panel" aria-labelledby="results-heading">
+        <div class="results-tools" id="results-tools">
+          <div class="results-summary">
+            <h1 class="section-title" id="results-heading"><svg class="icon" aria-hidden="true"><use href="#i-results"/></svg>匹配结果</h1>
+            <div class="legend" id="legend" role="group" aria-label="关键词图例"></div>
+          </div>
+          <div class="results-meta">
+            <div class="totals" id="totals"></div>
+            <span class="sample-label">示例数据</span>
+          </div>
+        </div>
+        <div class="results-tools" id="source-tools" hidden>
+          <div class="source-meta">
+            <h2 class="section-title" id="source-title"></h2>
+            <p class="source-path" id="source-location"></p>
+          </div>
+          <div class="source-actions"><button class="button" id="return-to-results" type="button">返回匹配结果</button>
+          <button class="button" id="open-external" type="button">用默认应用打开</button></div>
+        </div>
+        <div class="results-body" id="results-scroll">
+          <div class="results-content" id="result-content">
+            <div class="file-list" id="file-list"></div>
+            <p class="notice"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>双击匹配行可打开源文件并定位到该行。</p>
+          </div>
+          <div class="results-content" id="source-content" hidden>
+            <div class="source-lines" id="source-lines"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-title"><h2 id="settings-title">设置</h2><button class="icon-button" type="button" data-close aria-label="关闭设置" autofocus><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <div class="dialog-content">
+      <section class="setting-section">
+        <h3 class="setting-heading">搜索插件</h3>
+        <button type="button" class="button" id="manage-plugins">插件管理</button>
+      </section>
+      <section class="setting-section" aria-labelledby="storage-settings">
+        <h3 class="setting-heading" id="storage-settings">缓存与工作线程</h3>
+        <label class="dialog-field"><span>缓存路径</span><input id="cache-path" type="text" placeholder="输入缓存目录路径" spellcheck="false"></label>
+        <div class="setting-columns">
+          <label class="dialog-field"><span>缓存目录大小上限（MB）</span><input id="cache-limit" type="number" min="1" step="1" required></label>
+          <label class="dialog-field"><span>最大工作线程数</span><input id="worker-limit" type="number" min="1" max="1024" step="1" required aria-describedby="worker-hint"><small id="worker-hint">用于并行解压和文件搜索</small></label>
+        </div>
+      </section>
+      <section class="setting-section" aria-labelledby="display-settings">
+        <h3 class="setting-heading" id="display-settings">界面显示</h3>
+        <label class="dialog-field"><span>颜色主题</span><span class="select-wrap"><select id="theme"><option value="light">浅色</option><option value="dark">深色</option></select><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></span></label>
+        <label class="dialog-field"><span>高亮背景透明度</span><span class="setting-range"><input id="highlight-transparency" type="range" min="0" max="100" step="1" value="0"><output id="transparency-value" for="highlight-transparency">0%</output></span></label>
+        <label class="dialog-field"><span>匹配结果字号（px）</span><input id="font-size" type="number" min="10" max="32" step="1" required></label>
+        <label class="option"><input id="wrap-lines" type="checkbox" checked>长行自动换行</label>
+        <label class="option"><input id="show-lines" type="checkbox" checked>显示行号</label>
+      </section>
+      <section class="setting-section">
+        <h3 class="setting-heading">使用帮助</h3>
+        <button class="button" id="replay-guide" type="button">重新查看使用指引</button>
+      </section>
+      <section class="setting-section" aria-labelledby="transfer-settings">
+        <h3 class="setting-heading" id="transfer-settings">关键词与设置</h3>
+        <div class="settings-transfer">
+          <button class="button" id="import-json" type="button">导入 JSON</button>
+          <button class="button" id="export-json" type="button">导出 JSON</button>
+          <input id="json-file" type="file" accept=".json,application/json" hidden>
+        </div>
+        <p class="settings-feedback">导入将替换当前关键词和设置。</p>
+        <p class="settings-feedback" id="settings-feedback" role="status"></p>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog id="plugin-dialog" aria-labelledby="plugin-title">
+    <div class="dialog-title"><h2 id="plugin-title">插件管理</h2><button class="icon-button" data-close aria-label="关闭插件管理">×</button></div>
+    <div class="dialog-content">
+      <div id="plugin-list"></div>
+      <button class="button" type="button" id="show-add-plugin">添加本地插件…</button>
+      <p class="settings-feedback" id="plugin-message" role="status"></p>
+    </div>
+  </dialog>
+  <dialog id="install-dialog" aria-labelledby="install-title">
+    <div class="dialog-title"><h2 id="install-title">添加本地插件</h2><button class="icon-button" data-close aria-label="关闭添加插件">×</button></div>
+    <div class="dialog-content"><p>选择插件目录中的 JSON 清单。搜索对应格式时，应用将运行该目录中的读取器。请选择可信插件，并保留其目录。</p>
+    <p id="install-message" class="settings-feedback" role="status"></p></div>
+    <div class="dialog-actions"><button class="button" data-close>取消</button><button class="button primary" id="pick-plugin">选择清单并添加…</button></div>
+  </dialog>
+  <dialog id="add-dialog" aria-labelledby="add-title">
+    <form id="add-form">
+      <div class="dialog-title"><h2 id="add-title">新增关键词</h2><button class="icon-button" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <div class="dialog-content">
+        <label class="dialog-field"><span>名称</span><input type="text" id="node-input" maxlength="100" required autofocus></label>
+        <label class="dialog-field"><span>所属分组</span><span class="select-wrap"><select id="node-parent"></select><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></span></label>
+      </div>
+      <div class="dialog-actions"><button class="button" type="button" data-close>取消</button><button class="button primary" type="submit">添加</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="guide-dialog" aria-labelledby="guide-title" aria-describedby="guide-description">
+    <div id="guide-ring" aria-hidden="true"></div>
+    <section id="guide-card">
+      <div class="guide-progress"><span id="guide-count"></span><button class="button" type="button" id="guide-skip">跳过指引</button></div>
+      <div aria-live="polite" aria-atomic="true"><h2 id="guide-title"></h2><p id="guide-description"></p></div>
+      <div class="guide-actions"><button class="button" type="button" id="guide-back">上一步</button><button class="button primary" type="button" id="guide-next" autofocus>下一步</button></div>
+    </section>
+  </dialog>
+
+  <script src="bridge.js"></script>
+  <script src="keywords.js"></script>
+  <script src="settings.js"></script>
+  <script src="plugins.js"></script>
+  <script src="scope.js"></script>
+  <script src="virtual-list.js"></script>
+  <script src="results.js"></script>
+  <script src="source-view.js"></script>
+  <script src="guide.js"></script>
+  <script src="search.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "doc": "sample.doc:第 2 段:office NEEDLE word",
+  "xls": "sample.xls:Budget · 第 7 行:left\tNEEDLE\tright",
+  "ppt": "sample.ppt:第 2 张幻灯片 · 第 1 段:NEEDLE slide",
+  "pdf": "sample.pdf:第 2 页 · 第 1 行:NEEDLE pdf",
+  "docx": "sample.docx:第 2 段:office NEEDLE word",
+  "xlsx": "sample.xlsx:Budget · 第 7 行:left\tNEEDLE\tright",
+  "pptx": "sample.pptx:第 2 张幻灯片 · 第 1 段:NEEDLE slide",
+  "imageOnly": "扫描 PDF 和 Word 内嵌图片均为零命中",
+  "docx preview": "docx · 第 2 段",
+  "xlsx preview": "xlsx · Budget · 第 7 行",
+  "pptx preview": "pptx · 第 2 张幻灯片 · 第 1 段",
+  "pdf preview": "pdf · 第 2 页 · 第 1 行"
+}

@@ -1,0 +1,9 @@
+[package]
+name = "litegrep-plugin-api"
+version.workspace = true
+edition.workspace = true
+[dependencies]
+anyhow = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
