@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "scripts": {
+    "tauri": "node ./qa/node_modules/@tauri-apps/cli/tauri.js"
+  }
+}

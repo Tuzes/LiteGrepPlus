@@ -10,7 +10,12 @@ if ($process.ExitCode -notin @(0,3010)) {
 try {
     $app = Get-ChildItem -LiteralPath $install -Filter '*.exe' | Select-Object -First 1
     if (!$app) { throw "Missing installed desktop executable" }
-    $demo = Join-Path $install 'resources/demo'
+    $binary = [System.IO.File]::ReadAllBytes($app.FullName)
+    $peOffset = [System.BitConverter]::ToInt32($binary, 0x3c)
+    $subsystem = [System.BitConverter]::ToUInt16($binary, $peOffset + 24 + 68)
+    if ($subsystem -ne 2) { throw "Desktop executable must use the Windows GUI subsystem" }
+    if (Test-Path -LiteralPath (Join-Path $install 'resources/demo')) { throw "Demo data was installed" }
+    $demo = Resolve-Path 'src-tauri/resources/demo'
     $rows = @(& ./dist/windows-x64/litegrep.exe -e ERROR -e WARN -e timeout -- $demo)
     if ($LASTEXITCODE -ne 0 -or $rows.Count -ne 10) { throw "Unexpected demo search: $($rows.Count) rows" }
     $desktop = Start-Process $app.FullName -PassThru

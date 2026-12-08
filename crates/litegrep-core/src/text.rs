@@ -1,6 +1,9 @@
-use anyhow::{bail, Context, Result};
-use encoding_rs::{GBK, UTF_16BE, UTF_16LE};
-use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
+use anyhow::{Context, Result};
+use encoding_rs::{DecoderResult, GBK, UTF_16BE, UTF_16LE, UTF_8};
+use std::{
+    io::{BufRead, BufReader, Read, Seek, SeekFrom},
+    ops::Range,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Encoding {
@@ -63,10 +66,18 @@ pub fn classify_source(sample: &[u8]) -> Kind {
             let mut output = String::with_capacity(sample.len() * 3);
             let (result, _) =
                 decoder.decode_to_string_without_replacement(sample, &mut output, false);
-            if matches!(result, encoding_rs::DecoderResult::Malformed(..)) {
-                Kind::Skip("二进制文件")
+            if !matches!(result, DecoderResult::Malformed(..)) {
+                return Kind::Text(Encoding::Gbk, 0);
+            }
+            // A sample with a few malformed bytes can still be a UTF-8 log.
+            let invalid: usize = sample
+                .utf8_chunks()
+                .map(|chunk| chunk.invalid().len())
+                .sum();
+            if sample.len() >= 4 && invalid <= (sample.len() / 32).max(1) {
+                Kind::Text(Encoding::Utf8, 0)
             } else {
-                Kind::Text(Encoding::Gbk, 0)
+                Kind::Skip("二进制文件")
             }
         }
     }
@@ -83,10 +94,71 @@ pub struct LogicalLine {
     pub line_no: u64,
     pub offset: u64,
     pub text: String,
+    pub malformed: Vec<Range<usize>>,
 }
 pub struct LineCheckpoint {
     pub line_no: u64,
     pub offset: u64,
+}
+
+fn push_replacement(text: &mut String) -> Range<usize> {
+    let start = text.len();
+    text.push('\u{fffd}');
+    start..text.len()
+}
+
+fn decode_line(bytes: &[u8], encoding: Encoding) -> Result<(String, Vec<Range<usize>>)> {
+    if encoding == Encoding::Utf8 {
+        if let Ok(text) = std::str::from_utf8(bytes) {
+            return Ok((text.to_owned(), Vec::new()));
+        }
+    }
+    let codec = match encoding {
+        Encoding::Utf8 => UTF_8,
+        Encoding::Utf16Le => UTF_16LE,
+        Encoding::Utf16Be => UTF_16BE,
+        Encoding::Gbk => GBK,
+    };
+    let mut decoder = codec.new_decoder_without_bom_handling();
+    let mut remaining = bytes;
+    let mut text = String::new();
+    let mut malformed = Vec::new();
+    loop {
+        let capacity = decoder
+            .max_utf8_buffer_length_without_replacement(remaining.len())
+            .context("文本行过长")?;
+        text.reserve(capacity);
+        let (result, read) =
+            decoder.decode_to_string_without_replacement(remaining, &mut text, true);
+        remaining = &remaining[read..];
+        match result {
+            DecoderResult::InputEmpty => return Ok((text, malformed)),
+            DecoderResult::Malformed(..) => {
+                malformed.push(push_replacement(&mut text));
+            }
+            DecoderResult::OutputFull => unreachable!("已预留解码输出空间"),
+        }
+    }
+}
+
+fn replace_nuls(text: &mut String, malformed: &mut Vec<Range<usize>>) {
+    for (index, _) in text.match_indices('\0') {
+        if let Some(last) = malformed.last_mut().filter(|range| range.end == index) {
+            last.end += 1;
+        } else {
+            malformed.push(index..index + 1);
+        }
+    }
+    malformed.sort_unstable_by_key(|range| range.start);
+    let mut clean = String::with_capacity(text.len());
+    let mut start = 0;
+    for range in malformed {
+        clean.push_str(&text[start..range.start]);
+        start = range.end;
+        *range = push_replacement(&mut clean);
+    }
+    clean.push_str(&text[start..]);
+    *text = clean;
 }
 
 pub fn decode_lines<R: BufRead>(
@@ -103,8 +175,15 @@ pub fn decode_lines<R: BufRead>(
         if wide {
             // Decode aligned code units so LF bytes in other characters cannot split a line.
             let mut unit = [0u8; 2];
-            while !reader.fill_buf()?.is_empty() {
-                reader.read_exact(&mut unit).context("UTF-16 码元不完整")?;
+            loop {
+                let read = reader.read(&mut unit)?;
+                if read == 0 {
+                    break;
+                }
+                if read == 1 && reader.read(&mut unit[1..])? == 0 {
+                    bytes.push(unit[0]);
+                    break;
+                }
                 bytes.extend_from_slice(&unit);
                 if unit
                     == if encoding == Encoding::Utf16Be {
@@ -122,22 +201,7 @@ pub fn decode_lines<R: BufRead>(
         if bytes.is_empty() {
             break;
         }
-        let mut text = match encoding {
-            Encoding::Utf8 => std::str::from_utf8(&bytes)
-                .context("UTF-8 解码失败")?
-                .to_owned(),
-            enc => {
-                let codec = match enc {
-                    Encoding::Utf16Le => UTF_16LE,
-                    Encoding::Utf16Be => UTF_16BE,
-                    _ => GBK,
-                };
-                codec
-                    .decode_without_bom_handling_and_without_replacement(&bytes)
-                    .context("文本解码失败")?
-                    .into_owned()
-            }
-        };
+        let (mut text, mut malformed) = decode_line(&bytes, encoding)?;
         if text.ends_with('\n') {
             text.pop();
             if text.ends_with('\r') {
@@ -145,13 +209,14 @@ pub fn decode_lines<R: BufRead>(
             }
         }
         if text.contains('\0') {
-            bail!("文本中含 NUL 字节")
+            replace_nuls(&mut text, &mut malformed);
         }
         let n = bytes.len() as u64;
         if !visit(LogicalLine {
             line_no,
             offset,
             text,
+            malformed,
         })? {
             break;
         }

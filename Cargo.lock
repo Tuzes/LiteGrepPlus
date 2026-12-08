@@ -2111,7 +2111,7 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
 name = "litegrep-archive-sys"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cmake",
  "flate2",
@@ -2121,7 +2121,7 @@ dependencies = [
 
 [[package]]
 name = "litegrep-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -2131,7 +2131,7 @@ dependencies = [
 
 [[package]]
 name = "litegrep-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "directories",
@@ -2143,6 +2143,7 @@ dependencies = [
  "litegrep-plugin-api",
  "rayon",
  "regex",
+ "regex-automata",
  "rusqlite",
  "serde",
  "serde_json",
@@ -2155,7 +2156,7 @@ dependencies = [
 
 [[package]]
 name = "litegrep-desktop"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "litegrep-core",
  "serde",
@@ -2167,7 +2168,7 @@ dependencies = [
 
 [[package]]
 name = "litegrep-office-search"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "litegrep-plugin-api",
@@ -2179,7 +2180,7 @@ dependencies = [
 
 [[package]]
 name = "litegrep-plugin-api"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "libc",

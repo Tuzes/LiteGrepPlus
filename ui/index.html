@@ -19,6 +19,8 @@
     <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h3m4 0h9M4 12h9m4 0h3M4 17h4m4 0h8"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="m14 6 4 4M5 19l4-.8L19 8a2.8 2.8 0 0 0-4-4L5.8 14.2z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></symbol>
     <symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
@@ -26,13 +28,13 @@
 
   <main class="page" id="search-page" aria-label="搜索工作台">
     <div class="workspace">
-      <aside class="panel sidebar" aria-label="搜索配置">
+      <aside class="panel sidebar" id="search-sidebar" aria-label="搜索配置">
         <section class="scope" aria-labelledby="scope-heading">
           <h2 class="brand" id="scope-heading"><span class="brand-icon"><svg class="icon" aria-hidden="true"><use href="#i-brand"/></svg></span><span>LiteGrep<span class="brand-plus">+</span></span></h2>
           <div class="path-field" id="path-drop">
             <div class="path-value">
-              <input type="text" id="search-path" aria-label="搜索路径" placeholder="输入文件/目录搜索路径或者拖拽文件进入" spellcheck="false">
-              <span class="path-hint" aria-hidden="true">输入文件/目录搜索路径或者拖拽文件进入</span>
+              <input type="text" id="search-path" aria-label="搜索路径" placeholder="输入文件/目录或者拖拽文件进入" spellcheck="false">
+              <span class="path-hint" aria-hidden="true">输入文件/目录或者拖拽文件进入</span>
             </div>
             <details class="path-picker" id="path-picker">
               <summary aria-label="选择文件或目录" title="选择文件或目录"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg></summary>
@@ -66,10 +68,14 @@
           </div>
           <div class="run-actions">
             <button class="button" id="open-settings" type="button" aria-label="设置" aria-haspopup="dialog" title="设置"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></button>
-            <button class="button primary" type="button" id="run-demo"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>搜索</span></button>
+            <button class="button primary" type="button" id="run-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>搜索</span></button>
           </div>
         </div>
       </aside>
+
+      <div id="workspace-splitter" class="workspace-splitter" role="separator" tabindex="0"
+        aria-orientation="vertical" aria-label="调整搜索配置宽度" aria-controls="search-sidebar"
+        title="拖动调整左右栏宽度"></div>
 
       <section class="panel results" id="results-panel" aria-labelledby="results-heading">
         <div class="results-tools" id="results-tools">
@@ -79,7 +85,6 @@
           </div>
           <div class="results-meta">
             <div class="totals" id="totals"></div>
-            <span class="sample-label">示例数据</span>
           </div>
         </div>
         <div class="results-tools" id="source-tools" hidden>
@@ -93,7 +98,8 @@
         <div class="results-body" id="results-scroll">
           <div class="results-content" id="result-content">
             <div class="file-list" id="file-list"></div>
-            <p class="notice"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>双击匹配行可打开源文件并定位到该行。</p>
+            <p class="empty-state" id="results-empty">设置搜索路径并勾选关键词后，点击「搜索」。</p>
+            <ul class="results-diagnostics" id="results-diagnostics" aria-label="搜索诊断" hidden></ul>
           </div>
           <div class="results-content" id="source-content" hidden>
             <div class="source-lines" id="source-lines"></div>
@@ -162,10 +168,16 @@
       <div class="dialog-title"><h2 id="add-title">新增关键词</h2><button class="icon-button" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
       <div class="dialog-content">
         <label class="dialog-field"><span>名称</span><input type="text" id="node-input" maxlength="100" required autofocus></label>
-        <label class="dialog-field"><span>所属分组</span><span class="select-wrap"><select id="node-parent"></select><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></span></label>
+        <label class="dialog-field" id="node-parent-field"><span>所属分组</span><span class="select-wrap"><select id="node-parent"></select><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></span></label>
       </div>
-      <div class="dialog-actions"><button class="button" type="button" data-close>取消</button><button class="button primary" type="submit">添加</button></div>
+      <div class="dialog-actions"><button class="button" type="button" data-close>取消</button><button class="button primary" id="save-node" type="submit">添加</button></div>
     </form>
+  </dialog>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
+    <div class="dialog-title"><h2 id="delete-title"></h2></div>
+    <div class="dialog-content"><p id="delete-description"></p></div>
+    <div class="dialog-actions"><button class="button" type="button" data-close autofocus>取消</button><button class="button primary" id="delete-node" type="button">删除</button></div>
   </dialog>
 
   <dialog id="guide-dialog" aria-labelledby="guide-title" aria-describedby="guide-description">
@@ -182,6 +194,7 @@
   <script src="settings.js"></script>
   <script src="plugins.js"></script>
   <script src="scope.js"></script>
+  <script src="layout.js"></script>
   <script src="virtual-list.js"></script>
   <script src="results.js"></script>
   <script src="source-view.js"></script>

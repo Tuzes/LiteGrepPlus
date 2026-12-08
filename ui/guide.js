@@ -1,12 +1,13 @@
 // Keep each step anchored to the control that performs the described action.
 const guideSteps = [
-  ["#path-drop", "选择搜索范围", "在这里输入路径，或点击文件夹图标选择文件和目录。也可以把要搜索的文件拖到左栏。"],
-  [".keywords-head", "勾选关键词", "在下方关键词树中勾选要查找的词。勾选分组可以一起选择组内的词，右侧会显示已选数量。"],
-  [".add-actions", "添加关键词和分组", "用「新增关键词」输入自己的搜索词。需要管理多组条件时，可先新增分组，再把关键词拖入组内。"],
+  ["#path-drop", "选择搜索范围", "输入路径、点击文件夹图标选择文件或目录，或把文件拖到左栏。应用会记住这个输入框的内容，下次打开时自动恢复。"],
+  [".add-actions", "添加关键词和分组", "用「新增关键词」输入搜索词。「新增分组」可整理关键词。添加时可以选择所属分组，也可以稍后拖动关键词。"],
+  [".keywords-head", "选择和管理关键词", "勾选要搜索的关键词，或勾选分组以选择组内的词。每行右侧的铅笔按钮可以改名，垃圾桶按钮可以删除。删除分组会一并删除其中的项目。"],
   [".search-options .option", "按正则表达式查找", "默认按普通文本匹配。勾选这里后，选中的关键词会作为正则表达式，例如用 [0-9]+ 查找连续数字。"],
-  ["#run-demo", "开始或取消搜索", "选好范围和关键词后，点击「搜索」。搜索过程中再次点击这个按钮即可取消。"],
-  ["#results-panel .results-tools:not([hidden])", "查看结果与命中位置", "结果按文件分组。双击命中行可查看上下文；Office 和 PDF 会显示段落、工作表行、幻灯片或页码。在预览右上角可用默认应用打开文件。"],
+  ["#run-search", "开始或取消搜索", "选好范围和关键词后，点击「搜索」。搜索过程中点击「取消搜索」即可停止。"],
+  ["#results-panel .results-tools:not([hidden])", "查看和复制匹配结果", "结果按路径排序，悬停文件标题可查看完整路径。拖选文本后按 Ctrl+C（Mac 用 ⌘C）复制，双击可查看上下文。坏字节用 � 标记，其余文字照常搜索。搜索异常显示在列表末尾。"],
   ["#open-settings", "调整设置和管理插件", "从这里调整显示、缓存和工作线程，或导入导出关键词与设置。「插件管理」可以启停和添加读取器。以后可在「使用帮助」里重看指引。"],
+  ["#workspace-splitter", "调整左右栏宽度", "拖动左右栏之间的分割线可调整宽度。也可用 Tab 聚焦分割线，再按左右方向键。"],
 ];
 
 const guideDialog = byId("guide-dialog");
@@ -43,17 +44,21 @@ function placeGuide() {
   card.style.top = (gap + clip(top-gap, h-ch-gap*2)) + "px";
 }
 const guideObserver = new ResizeObserver(placeGuide);
-function renderGuide(index) {
+function renderGuide(index, saveProgress = true) {
   guideObserver.disconnect();
   guideIndex = index;
-  const [selector, title, description] = guideSteps[index];
+  let [selector, title, description] = guideSteps[index];
+  if (selector === "#workspace-splitter" && narrowLayout.matches) {
+    selector = "#results-heading";
+    description = "窄窗口中，搜索配置和匹配结果上下排列。拉宽窗口后可拖动左右栏之间的分割线。";
+  }
   guideTarget = document.querySelector(selector);
   byId("guide-count").textContent = "使用指引 · " + (index+1) + " / " + guideSteps.length;
   byId("guide-title").textContent = title;
   byId("guide-description").textContent = description;
   byId("guide-back").disabled = index === 0;
   byId("guide-next").textContent = index === guideSteps.length-1 ? "完成" : "下一步";
-  if (!guideReplay) storeGuide(index);
+  if (!guideReplay && saveProgress) storeGuide(index);
   guideTarget.scrollIntoView({block:"nearest", inline:"nearest"});
   guideObserver.observe(guideTarget);
   guideObserver.observe(byId("guide-card"));
@@ -88,5 +93,8 @@ byId("guide-back").onclick = () => renderGuide(guideIndex-1);
 byId("guide-skip").onclick = finishGuide;
 guideDialog.oncancel = (event) => { event.preventDefault(); finishGuide(); };
 byId("replay-guide").onclick = () => { settingsDialog.close(); startGuide(0, true); };
+narrowLayout.addEventListener("change", () => {
+  if (guideDialog.open) renderGuide(guideIndex, false);
+});
 window.addEventListener("resize", placeGuide);
 window.addEventListener("scroll", placeGuide, true);

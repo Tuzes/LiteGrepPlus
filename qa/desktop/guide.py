@@ -19,10 +19,12 @@ def verify(d):
 def run(profile):
     with Desktop(profile,keep_guide=True) as d:
         d.wait("guideDialog.open && guideIndex===0")
+        assert d.js("return !keywords.length && !results && byId('results-empty').getClientRects().length > 0")
         verify(d)
         d.js("byId('guide-next').click();byId('guide-back').click()")
         assert d.js("return guideIndex===0 && byId('guide-back').disabled")
         d.js("byId('guide-next').click()")
+        d.request(d.session+'/execute/async',{'script':'guideWrites.then(arguments[arguments.length-1])','args':[]})
     with Desktop(profile,keep_guide=True) as d:
         d.wait("guideDialog.open && guideIndex===1")
         d.request(d.session+'/window/rect',{'width':640,'height':700})
@@ -33,6 +35,7 @@ def run(profile):
             verify(d)
             d.js("byId('guide-next').click()")
         d.wait("!guideDialog.open")
+        d.request(d.session+'/execute/async',{'script':'guideWrites.then(arguments[arguments.length-1])','args':[]})
     with Desktop(profile,keep_guide=True) as d:
         assert not d.js('return guideDialog.open')
         d.js("byId('open-settings').click();byId('replay-guide').click()")
@@ -48,6 +51,7 @@ if __name__=='__main__':
         with Desktop(Path(tmp),keep_guide=True) as d:
             d.wait("guideDialog.open")
             d.js("byId('guide-skip').click()")
+            d.request(d.session+'/execute/async',{'script':'guideWrites.then(arguments[arguments.length-1])','args':[]})
         with Desktop(Path(tmp),keep_guide=True) as d:
             assert not d.js("return guideDialog.open")
     print('Passed first launch, back, resume, narrow layout, finish, replay, skip and restart.')

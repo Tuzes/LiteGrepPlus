@@ -14,13 +14,13 @@ def run_search(d,path,term=None):
     if term:
         d.js("byId('add-dialog').open&&byId('add-dialog').close();document.querySelector('[data-add=term]').click();byId('node-input').value=arguments[0];byId('add-form').requestSubmit()",term)
     d.js("scopeInput.value=arguments[0];scopeInput.dispatchEvent(new Event('input'));runButton.click()",str(path))
-    d.wait("running===null && results && !results.demo",60)
+    d.wait("running===null && results",60)
 
 
 def t11(out):
     from .extended import interactions
     interactions(out)
-    with Desktop() as d:
+    with Desktop(fixture_search=True) as d:
         d.wait("document.querySelectorAll('.match-line').length===10")
         state=d.js("return [...document.querySelectorAll('.node-check')].map(el=>[el.ariaLabel,el.checked,el.indeterminate])")
         d.js("document.querySelector('.node-check').click()")
@@ -46,7 +46,7 @@ def t11(out):
 
 
 def t12(out):
-    with Desktop() as d:
+    with Desktop(fixture_search=True) as d:
         d.js("byId('open-settings').click()")
         def set_control(id,val,checkbox=False):
             d.js("const el=byId(arguments[0]);el[arguments[2]?'checked':'value']=arguments[1];el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'))",id,val,checkbox)
@@ -83,12 +83,17 @@ def t12(out):
     import tempfile
     with tempfile.TemporaryDirectory() as temp:
         profile=Path(temp)
-        with Desktop(profile) as first:
+        paths=[str(profile/'含;分号 文件.txt'),str(profile/'目录')]
+        with Desktop(profile,fixture_search=True) as first:
             first.js("const theme=byId('theme');theme.value='dark';theme.dispatchEvent(new Event('input'));theme.dispatchEvent(new Event('change'));document.querySelector('.node-check').click()")
             first.wait("saved && JSON.parse(saved).settings.theme==='dark'")
             before=first.js('return snapshot()')
+            first.js('setPaths(arguments[0])',paths)
+            displayed=first.js('return scopeInput.value')
+            first.request(first.session+'/execute/async',{'script':'scopeWrites.then(arguments[arguments.length-1])','args':[]})
         with Desktop(profile) as restarted:
             after=restarted.js('return snapshot()');assert before==after
+            assert restarted.js('return [scopeInput.value,picked]')==[displayed,paths]
             restarted.request(restarted.session+'/window/rect',{'width':640,'height':800})
             restarted.wait("document.querySelector('.sidebar').getBoundingClientRect().top<document.querySelector('#results-panel').getBoundingClientRect().top")
             restarted.screenshot(out/'native-narrow.png')
@@ -96,8 +101,9 @@ def t12(out):
 
 
 def t13(out):
-    with Desktop() as d:
-        d.wait("document.querySelectorAll('button.match-line').length===10")
+    with Desktop(fixture_search=True) as d:
+        d.wait("document.querySelectorAll('#file-list .match-line').length===10")
+        assert d.js("return [...document.querySelectorAll('.file-toggle .file-name')].map(el=>el.textContent)") == ['logging.yml','app.log','worker.log']
         counts=d.js("return {files:results.groups.length,rows:results.groups.reduce((n,g)=>n+g.rows,0),hits:results.groups.reduce((n,g)=>n+g.hits,0)}")
         assert counts=={'files':3,'rows':10,'hits':12};write(out,'counts.json',counts)
         boundaries=[]
@@ -121,9 +127,9 @@ def t13(out):
         long_file=d.work/'long.txt';long_file.write_text(long_text+'\n',encoding='utf8')
         d.js("const c=byId('wrap-lines');c.checked=false;c.dispatchEvent(new Event('input'))")
         run_search(d,long_file)
-        d.wait("document.querySelector('button.match-line .line-text')?.textContent.endsWith('suffix')")
-        assert d.js("return document.querySelector('button.match-line .line-text').textContent")==long_text
-        assert d.js("return document.querySelector('button.match-line mark').textContent")=='WARN'
+        d.wait("document.querySelector('#file-list .match-line .line-text')?.textContent.endsWith('suffix')")
+        assert d.js("return document.querySelector('#file-list .match-line .line-text').textContent")==long_text
+        assert d.js("return document.querySelector('#file-list .match-line mark').textContent")=='WARN'
         d.js('scrollArea.scrollLeft=scrollArea.scrollWidth')
         d.wait('scrollArea.scrollLeft>0')
         physical['unwrapped']=d.js('return {width:scrollArea.scrollWidth,left:scrollArea.scrollLeft}')
@@ -132,9 +138,9 @@ def t13(out):
 
 
 def t14(out):
-    with Desktop() as d:
+    with Desktop(fixture_search=True) as d:
         def open_line(n):
-            selector=f"[...document.querySelectorAll('button.match-line')].find(e=>e.querySelector('.line-number').textContent==='{n}')"
+            selector=f"[...document.querySelectorAll('#file-list .match-line')].find(e=>e.querySelector('.line-number').textContent==='{n}')"
             d.wait(selector)
             d.js(selector+".dispatchEvent(new MouseEvent('dblclick'))")
             d.wait("sourceView!==null && !!document.querySelector('.source-lines .is-marked')")
@@ -148,9 +154,9 @@ def t14(out):
         path=build_profile('mixed',d.work/'mixed')/'outer.zip'
         run_search(d,path);open_line(2);d.screenshot(out/'archive-source.png');d.js("byId('return-to-results').click()")
         path=d.work/'source.txt';path.write_text('WARN\n');run_search(d,path)
-        d.wait("document.querySelector('button.match-line')")
+        d.wait("document.querySelector('#file-list .match-line')")
         path.write_text('改写文件\n')
-        d.js("document.querySelector('button.match-line').click()");d.wait("statusText.textContent.includes('改变')")
+        d.js("document.querySelector('#file-list .match-line').click()");d.wait("statusText.textContent.includes('改变')")
         write(out,'source-changed.json',{'error':d.js('return statusText.textContent')})
         encoded=build_profile('mixed',d.work/'encoding')/'utf-16be'
         run_search(d,encoded);open_line(2)
@@ -158,8 +164,8 @@ def t14(out):
         d.js("byId('return-to-results').click()")
         million=build_profile('million',d.work/'million')
         run_search(d,million,'HIT');d.js("results.list.renderWindow();scrollArea.scrollTop=scrollArea.scrollHeight")
-        d.wait("[...document.querySelectorAll('button.match-line')].some(e=>e.firstChild.textContent==='1000000')")
-        d.js("[...document.querySelectorAll('button.match-line')].find(e=>e.firstChild.textContent==='1000000').focus({preventScroll:true})")
+        d.wait("[...document.querySelectorAll('#file-list .match-line')].some(e=>e.firstChild.textContent==='1000000')")
+        d.js("[...document.querySelectorAll('#file-list .match-line')].find(e=>e.firstChild.textContent==='1000000').focus({preventScroll:true})")
         d.request(d.session+'/actions',{'actions':[{'type':'key','id':'source-open','actions':[{'type':'keyDown','value':'\ue007'},{'type':'keyUp','value':'\ue007'}]}]})
         d.wait("document.querySelector('#source-lines .is-marked')?.firstChild.textContent==='1000000'")
         assert d.js("return document.querySelector('#source-lines .is-marked .line-text').textContent")=='1000000 HIT'

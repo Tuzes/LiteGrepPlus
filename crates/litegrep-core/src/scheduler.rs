@@ -66,7 +66,7 @@ pub fn scan_source(
                     crate::trace::WorkerTrace::measure(trace, "match", || {
                         chunk
                             .iter()
-                            .map(|line| terms.match_line(&line.text))
+                            .map(|line| terms.match_decoded_line(line))
                             .collect::<Vec<_>>()
                     })
                 })

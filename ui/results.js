@@ -1,4 +1,5 @@
 const PAGE = 256;
+const filePathOrder = new Intl.Collator("en", { sensitivity: "base" });
 let results = null;
 function tint(element, term) {
   if (Object.hasOwn(terms, term)) {
@@ -12,7 +13,7 @@ function tint(element, term) {
   element.style.setProperty("--tone-ink", "hsl(" + hue + " 45% 22%)");
 }
 function lineElement(row, names, activate) {
-  const el = make(activate ? "button" : "div", "match-line");
+  const el = make("div", "match-line");
   if (row.location) el.classList.add("document-line");
   el.append(make("span", "line-number", row.location || row.lineNo));
   const text = make("span", "line-text");
@@ -52,20 +53,29 @@ function lineElement(row, names, activate) {
   }
   text.append(row.text.slice(prev));
   if (activate) {
-    el.type = "button";
+    el.tabIndex = 0;
+    el.setAttribute("role", "button");
+    el.onmousedown = (event) => {
+      if (event.button === 0 && event.detail === 2) event.preventDefault();
+    };
     el.ondblclick = activate;
     el.onclick = (e) => {
       if (!e.detail) activate();
+    };
+    el.onkeydown = (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        if (!event.repeat) activate();
+      }
     };
     el.title = "双击打开" + (row.location || ("第 " + row.lineNo + " 行"));
   }
   return el;
 }
 class Results {
-  constructor(id, names, demo) {
+  constructor(id, names) {
     this.id = id;
     this.names = names;
-    this.demo = demo;
     this.groups = [];
     this.used = 0;
     this.notified = false;
@@ -73,8 +83,6 @@ class Results {
     this.list = new VirtualList(byId("file-list"), (i) => this.row(i));
   }
   applyBatch(group) {
-    if (this.demo)
-      group.path = group.path.split(/[\\/]resources[\\/]demo[\\/]/).pop();
     group.open = this.used + group.rows <= 1_000_000;
     if (group.open) this.used += group.rows;
     else if (!this.notified) {
@@ -87,15 +95,16 @@ class Results {
       byId("results-panel").append(toast);
       setTimeout(() => toast.remove(), 4000);
     }
-    this.groups.push(group);
-    if (this.demo) {
-      const order = ["logs/app.log", "logs/worker.log", "config/logging.yml"];
-      this.groups.sort(
-        (a, b) =>
-          order.indexOf(a.path.replaceAll("\\", "/")) -
-          order.indexOf(b.path.replaceAll("\\", "/")),
-      );
+    let lo = 0;
+    let hi = this.groups.length;
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      const path = this.groups[mid].path;
+      const order = filePathOrder.compare(path, group.path);
+      if (order < 0 || (order === 0 && path <= group.path)) lo = mid + 1;
+      else hi = mid;
     }
+    this.groups.splice(lo, 0, group);
     this.index();
   }
   index() {
@@ -138,6 +147,7 @@ class Results {
     if (ordinal < 0) {
       const toggle = make("button", "file-toggle");
       toggle.type = "button";
+      toggle.title = g.path;
       toggle.innerHTML = icon("chevron", "chevron") + icon("file", "file-icon");
       toggle.append(
         make("span", "file-name", g.path.split(/[\\/]/).pop()),

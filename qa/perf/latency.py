@@ -24,13 +24,13 @@ def process_sample(driver):
 
 def latency_and_resources(d,path,out):
     d.js("""const original=startSearch;
-    window.metrics={};startSearch=(req,demo,handler)=>{
+    window.metrics={};startSearch=(req,handler)=>{
       const m=window.metrics={start:performance.now()};
-      return original(req,demo,e=>{
+      return original(req,e=>{
         if(e.kind==='batch'&&!m.commit){
           m.commit=e.sentAtMs-performance.timeOrigin;
           const observer=new MutationObserver(()=>{
-            if(!document.querySelector('#file-list button.match-line'))return;
+            if(!document.querySelector('#file-list .match-line'))return;
             observer.disconnect(); requestAnimationFrame(()=>{m.paint=performance.now()});
           });
           observer.observe(byId('file-list'),{childList:true,subtree:true});

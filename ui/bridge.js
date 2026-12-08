@@ -1,10 +1,9 @@
 const invoke = (cmd, args = {}) => window.__TAURI__.core.invoke(cmd, args);
-function startSearch(request, demo, handler) {
+function startSearch(request, handler) {
   const channel = new window.__TAURI__.core.Channel();
   channel.onmessage = handler;
   return invoke("start_search", {
     request,
-    demo,
     channel,
     retainJob: results?.id ?? null,
   });

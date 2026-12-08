@@ -65,11 +65,9 @@ class VirtualList {
     const offset = previous - this.heights.top(index);
     this.reset(count);
     if (this.active) {
-      const { physical, ratio } = this.metrics();
+      const { physical } = this.metrics();
       this.container.style.height = physical + "px";
-      scrollArea.scrollTop =
-        (this.heights.top(index) + Math.min(offset, this.heights.base - 1)) /
-        ratio;
+      this.jumpToOffset(this.heights.top(index) + Math.min(offset, this.heights.base - 1));
     }
   }
   close() {
@@ -89,26 +87,35 @@ class VirtualList {
     const total = this.heights.top(this.heights.count),
       physical = Math.min(total, 8_000_000);
     const view = scrollArea.clientHeight;
+    const limit = Math.max(0, physical - view);
     return {
       physical,
-      ratio: Math.max(1, (total - view) / Math.max(1, physical - view)),
+      limit,
+      ratio: Math.max(1, (total - view) / Math.max(1, limit)),
     };
   }
-  mapScrollOffset() {
-    return scrollArea.scrollTop * this.metrics().ratio;
+  mapScrollOffset({ limit, ratio } = this.metrics()) {
+    const top = scrollArea.scrollTop;
+    return Math.min(top, limit) * ratio + Math.max(0, top - limit);
+  }
+  jumpToOffset(offset) {
+    const { limit, ratio } = this.metrics();
+    const end = limit * ratio;
+    scrollArea.scrollTop = Math.min(offset, end) / ratio + Math.max(0, offset - end);
   }
   jump(index) {
-    scrollArea.scrollTop = this.heights.top(index) / this.metrics().ratio;
+    this.jumpToOffset(this.heights.top(index));
     this.schedule();
   }
   renderWindow() {
     if (!this.active || !this.container.getClientRects().length) return;
-    const h = this.heights,
-      { physical, ratio } = this.metrics(),
-      top = scrollArea.scrollTop;
+    const h = this.heights;
+    const metrics = this.metrics();
+    const top = scrollArea.scrollTop;
+    const { physical } = metrics;
     this.container.style.height = physical + "px";
     if (!h.count) return;
-    const logical = top * ratio,
+    const logical = this.mapScrollOffset(metrics),
       first = Math.max(0, h.at(logical) - 5);
     const end = Math.min(
       h.count,
@@ -119,13 +126,14 @@ class VirtualList {
         node.remove();
         this.nodes.delete(index);
       }
+    let next = this.container.firstElementChild;
     for (let i = first; i < end; i++) {
       let node = this.nodes.get(i);
       if (!node) {
         node = make("div", "virtual-entry");
         node.dataset.index = i;
         this.nodes.set(i, node);
-        this.container.append(node);
+        this.container.insertBefore(node, next);
         const epoch = this.epoch;
         Promise.resolve(this.load(i))
           .then((el) => {
@@ -140,6 +148,8 @@ class VirtualList {
           .catch((err) => {
             if (this.nodes.get(i) === node) node.textContent = String(err);
           });
+      } else {
+        next = node.nextElementSibling;
       }
       node.style.transform = "translateY(" + (h.top(i) - logical + top) + "px)";
     }
@@ -154,8 +164,8 @@ class VirtualList {
     }
     if (this.width) this.container.style.minWidth = this.width + "px";
     if (changed) {
-      const position = (h.top(anchor) + offset) / this.metrics().ratio;
-      if (Math.abs(position - top) > 1) scrollArea.scrollTop = position;
+      if (Math.abs(h.top(anchor) + offset - this.mapScrollOffset()) > 1)
+        this.jumpToOffset(h.top(anchor) + offset);
       this.schedule();
     }
   }

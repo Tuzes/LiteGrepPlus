@@ -33,18 +33,35 @@ function parsePaths(value) {
 }
 const scopeInput = byId("search-path");
 let picked = null;
+let scopeWrites = Promise.resolve();
+let pendingScope;
+
+function saveScope() {
+  const scope = { text: scopeInput.value, paths: picked };
+  pendingScope = scope;
+  scopeWrites = scopeWrites
+    .then(() => {
+      if (pendingScope === scope) return invoke("save_search_scope", { scope });
+    })
+    .catch(() => {
+      byId("status").textContent = "搜索路径保存失败";
+    });
+}
+
 function setPaths(paths) {
   picked = paths;
   scopeInput.value = paths
     .map((p) => (/[;"\s]/.test(p) ? '"' + p.replaceAll('"', '""') + '"' : p))
     .join("; ");
+  saveScope();
   scopeInput.focus();
 }
-function bindScope() {
+async function bindScope() {
   const picker = byId("path-picker"),
     side = document.querySelector(".sidebar");
   scopeInput.oninput = () => {
     picked = null;
+    saveScope();
   };
   for (const btn of picker.querySelectorAll("[data-pick]"))
     btn.onclick = async () => {
@@ -90,4 +107,13 @@ function bindScope() {
     .catch((err) => {
       byId("status").textContent = String(err);
     });
+  try {
+    const scope = await invoke("load_search_scope");
+    if (scope && !pendingScope) {
+      scopeInput.value = scope.text;
+      picked = scope.paths;
+    }
+  } catch {
+    byId("status").textContent = "搜索路径读取失败";
+  }
 }

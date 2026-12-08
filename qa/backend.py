@@ -39,7 +39,7 @@ def workspace(out):
         assert missing.returncode and b'Missing frontend asset' in missing.stderr
         (out/'missing-asset.log').write_bytes(missing.stdout+missing.stderr)
     from desktop.native import Desktop
-    with Desktop() as d:
+    with Desktop(fixture_search=True) as d:
         d.wait("document.querySelectorAll('.match-line').length===10")
         d.screenshot(out/'desktop.png')
         d.js("byId('open-settings').click()");assert d.js("return byId('settings-dialog').open")

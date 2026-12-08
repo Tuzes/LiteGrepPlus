@@ -40,7 +40,7 @@ def benchmark(out):
                 d.js("const el=byId('wrap-lines');el.checked=arguments[0];el.dispatchEvent(new Event('input'))",wrap)
                 for rep in range(4):
                     d.js('scrollArea.scrollTop=scrollArea.scrollHeight/2;results.list.schedule()')
-                    d.wait("document.querySelector('button.match-line')")
+                    d.wait("document.querySelector('#file-list .match-line')")
                     d.js(measure);raw=d.wait('window.frameSample',25)
                     if rep==0:continue
                     vals=raw['samples'];writer.writerows((name,wrap,rep,i,v) for i,v in enumerate(vals));f.flush()

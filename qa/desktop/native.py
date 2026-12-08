@@ -14,9 +14,10 @@ ROOT=Path(__file__).resolve().parents[2]
 
 
 class Desktop:
-    def __init__(self,profile=None,keep_guide=False):
+    def __init__(self,profile=None,keep_guide=False,fixture_search=False):
         self.keep_guide=keep_guide
         self.profile=profile
+        self.fixture_search=fixture_search
 
     def __enter__(self):
         self.temp=tempfile.TemporaryDirectory(prefix='litegrep-desktop-')
@@ -48,9 +49,12 @@ class Desktop:
                     time.sleep(.1)
             session=self.request('/session',{'capabilities':{'alwaysMatch':{'webkitgtk:browserOptions':{'binary':binary}}}})
             self.session='/session/'+session['sessionId']
-            self.wait("document.querySelector('#totals')?.textContent.includes('12')")
+            self.request(self.session+'/execute/async',{
+                'script':'workbenchReady.then(arguments[arguments.length-1])','args':[]})
             if not self.keep_guide:
                 self.js("if(document.querySelector('#guide-dialog')?.open) document.querySelector('#guide-skip').click()")
+            if self.fixture_search:
+                self.load_fixture_search()
             return self
         except BaseException:
             self.__exit__(None,None,None)
@@ -66,6 +70,12 @@ class Desktop:
 
     def js(self,code,*args):
         return self.request(self.session+'/execute/sync',{'script':code,'args':args})
+
+    def load_fixture_search(self):
+        config=json.loads((ROOT/'qa/fixtures/config/prototype-v1.json').read_text(encoding='utf8'))
+        paths=sorted((ROOT/'src-tauri/resources/demo').glob('*/*'))
+        self.js("applyConfig(arguments[0]);setPaths(arguments[1]);runButton.click()",config,list(map(str,paths)))
+        self.wait("!running && results?.groups.reduce((sum, group) => sum + group.hits, 0)===12")
 
     def wait(self,expr,timeout=30):
         start=time.monotonic()

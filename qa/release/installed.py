@@ -25,7 +25,7 @@ def installed(out):
         p=subprocess.run(command,text=True,capture_output=True)
         (out/'install.log').write_text(p.stdout+p.stderr);p.check_returncode()
         cli=root/'usr/bin/litegrep'
-        with patch.dict(os.environ,LITEGREP_DESKTOP=str(root/'usr/bin/litegrep-desktop')),Desktop() as d:
+        with patch.dict(os.environ,LITEGREP_DESKTOP=str(root/'usr/bin/litegrep-desktop')),Desktop(fixture_search=True) as d:
             parity={}
             for name in ['demo','mixed']:
                 folder=build_profile(name,Path(tmp)/name)

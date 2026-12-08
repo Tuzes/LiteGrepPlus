@@ -3,7 +3,7 @@ use litegrep_core::{
     model::{FileGroup, MatchRow, SearchRequest},
 };
 use std::sync::{Arc, Mutex};
-use tauri::{ipc::Channel, path::BaseDirectory, AppHandle, Manager, State};
+use tauri::{ipc::Channel, State};
 
 #[derive(Default)]
 pub struct Workbench {
@@ -23,25 +23,11 @@ impl Workbench {
 }
 #[tauri::command]
 pub fn start_search(
-    mut request: SearchRequest,
+    request: SearchRequest,
     channel: Channel<JobEvent>,
-    demo: bool,
     retain_job: Option<u64>,
-    app: AppHandle,
     state: State<Workbench>,
 ) -> Result<u64, String> {
-    if demo {
-        let dir = app
-            .path()
-            .resolve("resources/demo", BaseDirectory::Resource)
-            .map_err(|e| e.to_string())?;
-        request.paths = ["logs/app.log", "logs/worker.log", "config/logging.yml"]
-            .into_iter()
-            .map(|p| dir.join(p))
-            .collect();
-        request.terms = vec!["ERROR".into(), "WARN".into(), "timeout".into()];
-        request.settings.regex = false;
-    }
     let job = Job::new(request).map_err(|e| format!("{e:#}"))?;
     let id = job.id;
     let mut jobs = state.jobs.lock().unwrap();

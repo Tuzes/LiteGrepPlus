@@ -21,6 +21,7 @@ def digest(path):
 
 def build_platform(run):
     name=target_name()
+    version=json.loads((ROOT/'src-tauri/tauri.conf.json').read_text(encoding='utf8'))['version']
     if name not in ['linux-x64','windows-x64','macos-arm64']:
         raise ValueError(f'Unsupported release target {name}')
     out=ROOT/'dist'/name;out.mkdir(parents=True,exist_ok=True)
@@ -38,12 +39,11 @@ def build_platform(run):
                    'usr/share/icons/hicolor/256x256/apps/litegrepplus.png':ROOT/'src-tauri/icons/icon.png'}
             for dest,src in files.items():
                 (stage/dest).parent.mkdir(parents=True,exist_ok=True);shutil.copy2(src,stage/dest)
-            shutil.copytree(ROOT/'src-tauri/resources/demo',stage/'usr/lib/LiteGrepPlus/resources/demo')
             licenses=stage/'usr/share/doc/litegrepplus';licenses.mkdir(parents=True)
             shutil.copy2(ROOT/'native/vendor/COPYING',licenses/'libarchive-COPYING')
             shutil.copy2(ROOT/'native/vendor/zip-4.6.1/LICENSE',licenses/'zip-LICENSE')
             (stage/'DEBIAN').mkdir()
-            (stage/'DEBIAN/control').write_text('Package: litegrepplus\nVersion: 0.1.0\nArchitecture: amd64\nMaintainer: LiteGrepPlus\nDepends: libwebkit2gtk-4.1-0, libgtk-3-0, libxdo3\nRecommends: poppler-utils, libreoffice-writer, libreoffice-calc, libreoffice-impress\nDescription: Desktop and command-line text search with archive support\n')
+            (stage/'DEBIAN/control').write_text(f'Package: litegrepplus\nVersion: {version}\nArchitecture: amd64\nMaintainer: LiteGrepPlus\nDepends: libwebkit2gtk-4.1-0, libgtk-3-0, libxdo3\nRecommends: poppler-utils, libreoffice-writer, libreoffice-calc, libreoffice-impress\nDescription: Desktop and command-line text search with archive support\n')
             desktop=stage/'usr/share/applications/litegrepplus.desktop';desktop.parent.mkdir(parents=True)
             desktop.write_text('[Desktop Entry]\nType=Application\nName=LiteGrep+\nExec=litegrep-desktop\nIcon=litegrepplus\nCategories=Utility;\nTerminal=false\n')
             deb=out/'LiteGrepPlus.deb'
@@ -52,7 +52,7 @@ def build_platform(run):
     else:
         kind='msi' if name=='windows-x64' else 'dmg'
         command(['node',ROOT/'qa/node_modules/@tauri-apps/cli/tauri.js','build','--bundles',kind,'--ci','--','--locked'])
-        built=list((ROOT/'target/release/bundle'/kind).glob('*.'+kind))
+        built=list((ROOT/'target/release/bundle'/kind).glob(f'*_{version}_*.{kind}'))
         if len(built)!=1:raise ValueError(f'Ambiguous bundle path {built}')
         installer=out/('LiteGrepPlus.'+kind);shutil.copy2(built[0],installer)
     manifest={'platform':name,'rustc':subprocess.check_output(['rustc','-V'],text=True).strip(),

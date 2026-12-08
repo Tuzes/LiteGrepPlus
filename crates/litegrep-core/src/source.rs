@@ -60,7 +60,7 @@ pub fn read_source_window(
                 rows.push(MatchRow {
                     line_no: line.line_no,
                     location: None,
-                    spans: terms.match_line(&line.text),
+                    spans: terms.match_decoded_line(&line),
                     text: line.text,
                 });
             }

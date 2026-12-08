@@ -17,28 +17,19 @@ const group = (id, name, children = []) => ({
   open: true,
   checked: true,
 });
-let keywords = [
-  group("levels", "日志级别", [
-    term("error", "ERROR"),
-    term("warn", "WARN"),
-    term("info", "INFO", false),
-  ]),
-  group("runtime", "运行诊断", [
-    group("network", "网络", [
-      term("timeout", "timeout"),
-      term("retry", "retry", false),
-    ]),
-  ]),
-];
+let keywords = [];
 
 const tree = byId("keyword-tree");
 const dropRoot = byId("drop-root");
 const addDialog = byId("add-dialog");
 const nodeInput = byId("node-input");
 const nodeParent = byId("node-parent");
-let currentId = "levels";
+const deleteDialog = byId("delete-dialog");
+let currentId = null;
 let nextId = 0;
 let addKind = "term";
+let editingNode = null;
+let deletingId = null;
 let dragged = null;
 
 function flatten(nodes) {
@@ -75,7 +66,9 @@ function setChecked(node, checked) {
 
 function renderTree(focusId, focusClass) {
   scheduleSave();
-  tree.replaceChildren(renderNodes(keywords));
+  tree.replaceChildren(keywords.length
+    ? renderNodes(keywords)
+    : make("p", "empty-state", "暂无关键词或分组。"));
   const total = flatten(keywords).filter((node) => node.checked).length;
   byId("selection-count").textContent = `已选 ${total} 项`;
   if (focusId && focusClass) {
@@ -127,6 +120,19 @@ function renderNodes(nodes) {
     label.append(make("span", "", node.name));
     row.append(checkbox, label);
 
+    const kind = node.children ? "分组" : "关键词";
+    for (const [action, symbol, text] of [
+      ["node-edit", "edit", "编辑"],
+      ["node-delete", "trash", "删除"],
+    ]) {
+      const button = make("button", `icon-button ${action}`);
+      button.type = "button";
+      button.title = text + kind;
+      button.setAttribute("aria-label", `${text}${kind}：${node.name}`);
+      button.innerHTML = icon(symbol);
+      row.append(button);
+    }
+
     const handle = make("span", "drag-handle");
     handle.style.touchAction = "none";
     handle.title = "拖动排序或移动到分组";
@@ -150,7 +156,27 @@ tree.addEventListener("click", (event) => {
   } else if (event.target.closest(".node-name")) {
     currentId = node.id;
     renderTree(node.id, "node-name");
+  } else if (event.target.closest(".node-edit")) {
+    openNodeDialog(node.children ? "group" : "term", node);
+  } else if (event.target.closest(".node-delete")) {
+    deletingId = node.id;
+    const kind = node.children ? "分组" : "关键词";
+    byId("delete-title").textContent = "删除" + kind;
+    byId("delete-description").textContent = `删除${kind}「${node.name}」？` +
+      (node.children?.length ? "该分组内的所有关键词和子分组也会删除。" : "");
+    deleteDialog.showModal();
   }
+});
+
+byId("delete-node").addEventListener("click", () => {
+  const { node, nodes, parent } = locate(deletingId);
+  const index = nodes.indexOf(node);
+  nodes.splice(index, 1);
+  const next = nodes[index] ?? nodes[index - 1] ?? parent;
+  if (!locate(currentId)) currentId = next?.id;
+  deleteDialog.close();
+  renderTree(next?.id, "node-name");
+  if (!next) document.querySelector('[data-add="term"]').focus();
 });
 
 tree.addEventListener("change", (event) => {
@@ -207,20 +233,28 @@ function appendGroupOptions(nodes, depth = 0) {
   }
 }
 
-for (const button of document.querySelectorAll("[data-add]")) {
-  button.addEventListener("click", () => {
-    addKind = button.dataset.add;
-    byId("add-title").textContent =
-      addKind === "group" ? "新增分组" : "新增关键词";
-    nodeInput.value = "";
-    nodeInput.setCustomValidity("");
+function openNodeDialog(kind, node = null) {
+  addKind = kind;
+  editingNode = node;
+  byId("add-title").textContent = (node ? "编辑" : "新增") +
+    (kind === "group" ? "分组" : "关键词");
+  byId("save-node").textContent = node ? "保存" : "添加";
+  byId("node-parent-field").hidden = node !== null;
+  nodeInput.value = node?.name ?? "";
+  nodeInput.setCustomValidity("");
+  if (!node) {
     const current = locate(currentId);
     const parent = current?.node.children ? current.node : current?.parent;
     nodeParent.replaceChildren(new Option("顶层", ""));
     appendGroupOptions(keywords);
     nodeParent.value = parent?.id ?? "";
-    addDialog.showModal();
-  });
+  }
+  addDialog.showModal();
+  if (node) nodeInput.select();
+}
+
+for (const button of document.querySelectorAll("[data-add]")) {
+  button.addEventListener("click", () => openNodeDialog(button.dataset.add));
 }
 
 nodeInput.addEventListener("input", () => nodeInput.setCustomValidity(""));
@@ -230,6 +264,12 @@ byId("add-form").addEventListener("submit", (event) => {
   if (!name) {
     nodeInput.setCustomValidity("请输入名称");
     nodeInput.reportValidity();
+    return;
+  }
+  if (editingNode) {
+    editingNode.name = name;
+    addDialog.close();
+    renderTree(editingNode.id, "node-edit");
     return;
   }
   const id = `user-${++nextId}`;

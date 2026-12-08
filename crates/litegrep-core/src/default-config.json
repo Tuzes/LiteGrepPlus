@@ -1,8 +1,5 @@
 {
   "version": 1,
   "settings": {"cachePath":"","cacheLimitMb":1024,"maxThreads":4,"theme":"light","highlightTransparency":0,"wrapLines":true,"showLineNumbers":true,"regex":false},
-  "keywords": [
-    {"name":"日志级别","checked":true,"open":true,"children":[{"name":"ERROR","checked":true},{"name":"WARN","checked":true},{"name":"INFO","checked":false}]},
-    {"name":"运行诊断","checked":true,"open":true,"children":[{"name":"网络","checked":true,"open":true,"children":[{"name":"timeout","checked":true},{"name":"retry","checked":false}]}]}
-  ]
+  "keywords": []
 }

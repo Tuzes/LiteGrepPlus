@@ -39,8 +39,8 @@ def documents(work):
 
 
 def select_match(d, title):
-    d.wait("document.querySelector('button.match-line mark')")
-    x,y = d.js("const r=document.querySelector('button.match-line').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2].map(Math.round)")
+    d.wait("document.querySelector('#file-list .match-line mark')")
+    x,y = d.js("const r=document.querySelector('#file-list .match-line').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2].map(Math.round)")
     actions = [{'type':'pointerMove','x':x,'y':y,'duration':0}]
     for _ in range(2):
         actions.extend([{'type':'pointerDown','button':0},{'type':'pointerUp','button':0}])
@@ -75,7 +75,7 @@ def main(work, out):
         word=work/'交付验收纪要.docx'
         for ext,path,title in [('word',word,'第 4 段'),('ppt',work/'项目验收汇报.pptx','第 2 张幻灯片'),('pdf',work/'项目验收汇报.pdf','第 2 页')]:
             run_search(d,path,'待复核' if ext=='word' else None)
-            d.wait("document.querySelector('button.match-line mark')")
+            d.wait("document.querySelector('#file-list .match-line mark')")
             capture(d,out/(ext+'-results.png'))
             select_match(d,title)
             capture(d,out/(ext+'-preview.png'))

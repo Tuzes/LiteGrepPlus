@@ -21,6 +21,8 @@ pub fn run() {
             settings::load_config,
             settings::load_guide_progress,
             settings::save_guide_progress,
+            settings::load_search_scope,
+            settings::save_search_scope,
             settings::save_config,
             settings::import_config,
             settings::export_config
