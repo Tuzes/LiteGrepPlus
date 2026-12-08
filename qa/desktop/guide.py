@@ -8,7 +8,9 @@ def verify(d):
     state = d.js("""
         const r = guideTarget.getBoundingClientRect(), c=byId('guide-card').getBoundingClientRect();
         const ring=byId('guide-ring').getBoundingClientRect();
-        return {step:guideIndex, visible:guideDialog.open && r.bottom>0 && r.top<innerHeight,
+        return {step:guideIndex, target:guideTarget.id || guideTarget.className,
+          viewport:[innerWidth,innerHeight], bounds:[r.left,r.top,r.width,r.height],
+          visible:guideDialog.open && r.width>0 && r.height>0 && r.bottom>0 && r.top<innerHeight,
           card:c.top>=0 && c.left>=0 && c.bottom<=innerHeight && c.right<=innerWidth,
           anchored:Math.abs(ring.top-Math.max(0,r.top-4))<2,
           separate:c.bottom<=r.top || c.top>=r.bottom || c.right<=r.left || c.left>=r.right}
@@ -28,6 +30,7 @@ def run(profile):
     with Desktop(profile,keep_guide=True) as d:
         d.wait("guideDialog.open && guideIndex===1")
         d.request(d.session+'/window/rect',{'width':640,'height':700})
+        d.wait("innerWidth<=670 && splitter.offsetHeight===0")
         count=d.js("return guideSteps.length")
         for step in range(1,count):
             d.wait(f'guideIndex==={step}')

@@ -22,8 +22,17 @@ function storeGuide(step) {
 }
 function placeGuide() {
   if (!guideDialog.open || !guideTarget) return;
-  const rect = guideTarget.getBoundingClientRect();
   const w = guideDialog.clientWidth, h = guideDialog.clientHeight;
+  let rect = guideTarget.getBoundingClientRect();
+  if (guideTarget === splitter && (!rect.width || !rect.height)) {
+    renderGuide(guideIndex, false);
+    return;
+  }
+  if (rect.bottom <= 0 || rect.top >= h) {
+    const offset = rect.top - Math.max(0, (h - rect.height) / 2);
+    window.scrollBy(0, offset);
+    rect = guideTarget.getBoundingClientRect();
+  }
   const clip = (v, max) => Math.max(0, Math.min(v, max));
   const x = clip(rect.left - 4, w), y = clip(rect.top - 4, h);
   const right = clip(rect.right + 4, w), bottom = clip(rect.bottom + 4, h);
@@ -47,12 +56,13 @@ const guideObserver = new ResizeObserver(placeGuide);
 function renderGuide(index, saveProgress = true) {
   guideObserver.disconnect();
   guideIndex = index;
-  let [selector, title, description] = guideSteps[index];
-  if (selector === "#workspace-splitter" && narrowLayout.matches) {
-    selector = "#results-heading";
+  const [selector, title, help] = guideSteps[index];
+  let description = help;
+  guideTarget = document.querySelector(selector);
+  if (guideTarget === splitter && (!splitter.offsetWidth || !splitter.offsetHeight)) {
+    guideTarget = document.querySelector("#results-panel .results-tools:not([hidden]) .section-title");
     description = "窄窗口中，搜索配置和匹配结果上下排列。拉宽窗口后可拖动左右栏之间的分割线。";
   }
-  guideTarget = document.querySelector(selector);
   byId("guide-count").textContent = "使用指引 · " + (index+1) + " / " + guideSteps.length;
   byId("guide-title").textContent = title;
   byId("guide-description").textContent = description;
